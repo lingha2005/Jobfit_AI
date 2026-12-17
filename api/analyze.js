@@ -8,8 +8,6 @@ Reply with JSON only: {"before":{"skills":0,"experience":0,"education":0,"presen
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
   const { resume, jd, code } = req.body || {};
-  if (!process.env.APP_CODE || code !== process.env.APP_CODE)
-    return res.status(401).json({ error: 'Wrong access code.' });
   if (typeof resume !== 'string' || typeof jd !== 'string' || !resume || !jd || resume.length + jd.length > 40000)
     return res.status(400).json({ error: 'Add both documents (40,000 characters at most in total).' });
 
