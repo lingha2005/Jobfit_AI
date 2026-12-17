@@ -33,7 +33,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 12px}
 <section class="box"><h2>Your resume</h2><input type="file" id="rf" accept=".pdf,.docx,.txt" aria-label="Upload resume"><textarea id="rt" aria-label="Resume text" placeholder="Upload a PDF, DOCX or TXT file, or paste the text here"></textarea></section>
 <section class="box"><h2>Job description</h2><input type="file" id="jf" accept=".pdf,.docx,.txt" aria-label="Upload job description"><textarea id="jt" aria-label="Job description text" placeholder="Upload a file or paste the job description here"></textarea></section>
 </div>
-<p><label>Access code <input type="password" id="code"></label></p>
 <button id="go">Score and tailor my resume</button>
 <p id="status" role="status"></p>
 <div id="out" hidden>
@@ -64,7 +63,7 @@ $('go').onclick=async()=>{
  if(!r||!j)return say('Add both your resume and the job description first.');
  $('go').disabled=true;$('out').hidden=true;say('Scoring and rewriting. This can take a minute…');
  try{
-  const res=await fetch('/api/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({resume:r,jd:j,code:$('code').value})});
+  const res=await fetch('/api/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({resume:r,jd:j})});
   const d=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(d.error||'Server error. Try again.');
   $('s1').textContent=total(d.before);$('s2').textContent=total(d.after);
