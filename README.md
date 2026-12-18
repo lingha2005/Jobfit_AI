@@ -1,9 +1,12 @@
 # JobFit AI
-Scores a resume against a job description (out of 100) and tailors it.
+Scores a resume against a job description (out of 100) and tailors it. Google sign-in (Supabase), AI by Cloudflare Workers AI.
 
-## Deploy
-1. Get a free API key at https://aistudio.google.com/apikey (don't enable billing).
-2. Push this folder to a GitHub repository.
-3. On https://vercel.com choose Add New > Project and import the repository.
-4. Add environment variables GEMINI_API_KEY (your key) and APP_CODE (any password you choose).
-5. Click Deploy.
+Vercel environment variables:
+- SUPABASE_URL
+- SUPABASE_PUBLISHABLE_KEY
+- CLOUDFLARE_ACCOUNT_ID
+- CLOUDFLARE_API_TOKEN
+- DAILY_LIMIT (optional, checks per person per day, default 3)
+- CF_MODEL (optional, default @cf/openai/gpt-oss-20b)
+
+Run supabase.sql once in the Supabase SQL Editor.

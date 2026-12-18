@@ -29,6 +29,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 12px}
 </style></head><body><main>
 <h1>JobFit AI</h1>
 <p>Add your resume and the job description. You’ll get a score out of 100 and a tailored resume.</p>
+<section class="box"><p id="who">Loading…</p><button id="signin" hidden>Sign in with Google</button><button id="signout" hidden>Sign out</button></section>
+<div id="tool" hidden>
 <div class="grid">
 <section class="box"><h2>Your resume</h2><input type="file" id="rf" accept=".pdf,.docx,.txt" aria-label="Upload resume"><textarea id="rt" aria-label="Resume text" placeholder="Upload a PDF, DOCX or TXT file, or paste the text here"></textarea></section>
 <section class="box"><h2>Job description</h2><input type="file" id="jf" accept=".pdf,.docx,.txt" aria-label="Upload job description"><textarea id="jt" aria-label="Job description text" placeholder="Upload a file or paste the job description here"></textarea></section>
@@ -40,11 +42,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 12px}
 <section class="box"><h2>Gaps to close</h2><ul id="gaps"></ul><h2>What changed</h2><ul id="changes"></ul></section>
 <section class="box"><h2>Tailored resume</h2><p>Check every line before you send it. You can edit it here.</p><textarea id="res" style="min-height:480px" aria-label="Tailored resume"></textarea><button id="dl">Download as Word</button><button id="cp">Copy text</button></section>
 </div>
+</div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=id=>document.getElementById(id),say=t=>$('status').textContent=t;
 async function read(file){
@@ -54,6 +58,20 @@ async function read(file){
  return file.text();
 }
 for(const[f,t]of[['rf','rt'],['jf','jt']])$(f).onchange=async e=>{const file=e.target.files[0];if(!file)return;say('Reading '+file.name+'…');try{const s=(await read(file)).trim();$(t).value=s;say(s?'':'No text found. If this is a scanned PDF, paste the text instead.')}catch{say('Couldn’t read that file. Paste the text instead.')}};
+let sb=null;
+function show(s){$('tool').hidden=!s;$('signin').hidden=!!s;$('signout').hidden=!s;$('who').textContent=s?'Signed in as '+s.user.email:'Sign in with your Google account to use JobFit AI.'}
+async function boot(){
+ try{
+  const c=await(await fetch('/api/config')).json();
+  if(!c.url||!c.key)throw 0;
+  sb=supabase.createClient(c.url,c.key);
+  sb.auth.onAuthStateChange((_e,s)=>show(s));
+  show((await sb.auth.getSession()).data.session);
+ }catch{$('who').textContent='Sign-in is not set up yet. Check the Vercel environment variables.'}
+}
+$('signin').onclick=()=>sb&&sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
+$('signout').onclick=()=>sb&&sb.auth.signOut();
+boot();
 const MAX={skills:40,experience:30,education:15,presentation:15};
 const NAMES={skills:'Skills and keywords',experience:'Experience and projects',education:'Education',presentation:'Clarity and format'};
 function list(id,a){$(id).replaceChildren(...(Array.isArray(a)?a:[]).map(x=>{const li=document.createElement('li');li.textContent=x;return li}))}
@@ -63,12 +81,14 @@ $('go').onclick=async()=>{
  if(!r||!j)return say('Add both your resume and the job description first.');
  $('go').disabled=true;$('out').hidden=true;say('Scoring and rewriting. This can take a minute…');
  try{
-  const res=await fetch('/api/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({resume:r,jd:j})});
+  const sess=(await sb.auth.getSession()).data.session;
+  if(!sess)throw new Error('Please sign in again.');
+  const res=await fetch('/api/analyze',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+sess.access_token},body:JSON.stringify({resume:r,jd:j})});
   const d=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(d.error||'Server error. Try again.');
   $('s1').textContent=total(d.before);$('s2').textContent=total(d.after);
   $('parts').replaceChildren(...Object.keys(MAX).map(k=>{const p=document.createElement('div'),m=document.createElement('meter');m.max=MAX[k];m.value=+(d.before||{})[k]||0;p.textContent=`${NAMES[k]}: ${m.value} / ${MAX[k]} now`;p.append(document.createElement('br'),m);return p}));
-  list('gaps',d.gaps);list('changes',d.changes);$('res').value=d.resume;$('out').hidden=false;say('Done.');
+  list('gaps',d.gaps);list('changes',d.changes);$('res').value=d.resume;$('out').hidden=false;say('Done. Checks left today: '+d.remaining);
  }catch(e){say(e.message)}
  $('go').disabled=false;
 };
