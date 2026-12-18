@@ -58,18 +58,23 @@ async function read(file){
  return file.text();
 }
 for(const[f,t]of[['rf','rt'],['jf','jt']])$(f).onchange=async e=>{const file=e.target.files[0];if(!file)return;say('Reading '+file.name+'…');try{const s=(await read(file)).trim();$(t).value=s;say(s?'':'No text found. If this is a scanned PDF, paste the text instead.')}catch{say('Couldn’t read that file. Paste the text instead.')}};
-let sb=null;
+let sb=null,pubKey='';
 function show(s){$('tool').hidden=!s;$('signin').hidden=!!s;$('signout').hidden=!s;$('who').textContent=s?'Signed in as '+s.user.email:'Sign in with your Google account to use JobFit AI.'}
 async function boot(){
  try{
   const c=await(await fetch('/api/config')).json();
   if(!c.url||!c.key)throw 0;
-  sb=supabase.createClient(c.url,c.key);
+  pubKey=c.key;sb=supabase.createClient(c.url,c.key);
   sb.auth.onAuthStateChange((_e,s)=>show(s));
   show((await sb.auth.getSession()).data.session);
  }catch{$('who').textContent='Sign-in is not set up yet. Check the Vercel environment variables.'}
 }
-$('signin').onclick=()=>sb&&sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
+$('signin').onclick=async()=>{
+ if(!sb)return;
+ const{data,error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin,skipBrowserRedirect:true}});
+ if(error||!data||!data.url){$('who').textContent='Could not start sign-in. Check the Supabase Google settings.';return}
+ const u=new URL(data.url);u.searchParams.set('apikey',pubKey);location.href=u.toString();
+};
 $('signout').onclick=()=>sb&&sb.auth.signOut();
 boot();
 const MAX={skills:40,experience:30,education:15,presentation:15};
