@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JobFit AI</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2f4bd8">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--mute:#56607a;--line:#c9d0de;--pen:#2f4bd8;--on:#fff;--mark:#ffe766;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -29,7 +32,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 12px}
 </style></head><body><main>
 <h1>JobFit AI</h1>
 <p>Add your resume and the job description. You’ll get a score out of 100 and a tailored resume.</p>
-<section class="box"><p id="who">Loading…</p><button id="signin" hidden>Sign in with Google</button><button id="signout" hidden>Sign out</button></section>
+<section class="box"><p id="who">Loading…</p><button id="signin" hidden>Sign in with Google</button><button id="signout" hidden>Sign out</button><button id="delacc" hidden>Delete my account</button></section>
 <div id="tool" hidden>
 <div class="grid">
 <section class="box"><h2>Your resume</h2><input type="file" id="rf" accept=".pdf,.docx,.txt" aria-label="Upload resume"><textarea id="rt" aria-label="Resume text" placeholder="Upload a PDF, DOCX or TXT file, or paste the text here"></textarea>
@@ -44,6 +47,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 12px}
 <section class="box"><h2>Tailored resume</h2><p>Check every line before you send it. You can edit it here.</p><textarea id="res" style="min-height:480px" aria-label="Tailored resume"></textarea><button id="dl">Download as Word</button><button id="cp">Copy text</button></section>
 </div>
 </div>
+<p><a href="/privacy.html">Privacy policy</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -61,7 +65,7 @@ async function read(file){
 for(const[f,t]of[['rf','rt'],['jf','jt']])$(f).onchange=async e=>{const file=e.target.files[0];if(!file)return;say('Reading '+file.name+'…');try{const s=(await read(file)).trim();$(t).value=s;say(s?'':'No text found. If this is a scanned PDF, paste the text instead.')}catch{say('Couldn’t read that file. Paste the text instead.')}};
 let sb=null,pubKey='';
 let uid=null;
-function show(s){$('tool').hidden=!s;$('signin').hidden=!!s;$('signout').hidden=!s;$('who').textContent=s?'Signed in as '+s.user.email:'Sign in with your Google account to use JobFit AI.';
+function show(s){$('tool').hidden=!s;$('signin').hidden=!!s;$('signout').hidden=!s;$('delacc').hidden=!s;$('who').textContent=s?'Signed in as '+s.user.email:'Sign in with your Google account to use JobFit AI.';
  const id=s?s.user.id:null;
  if(id!==uid){uid=id;$('rt').value='';$('jt').value='';$('out').hidden=true;$('rmsg').textContent='';if(id)setTimeout(loadResume,0)}}
 async function loadResume(){
@@ -100,6 +104,16 @@ $('signin').onclick=async()=>{
  const u=new URL(data.url);u.searchParams.set('apikey',pubKey);location.href=u.toString();
 };
 $('signout').onclick=()=>sb&&sb.auth.signOut();
+$('delacc').onclick=async()=>{
+ if(!confirm('Delete your account and saved resume? This cannot be undone.'))return;
+ const sess=(await sb.auth.getSession()).data.session;
+ if(!sess)return;
+ const r=await fetch('/api/delete-account',{method:'POST',headers:{authorization:'Bearer '+sess.access_token}});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){$('who').textContent=d.error||'Could not delete the account.';return}
+ await sb.auth.signOut();$('who').textContent='Your account and data were deleted.';
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 boot();
 const MAX={skills:40,experience:30,education:15,presentation:15};
 const NAMES={skills:'Skills and keywords',experience:'Experience and projects',education:'Education',presentation:'Clarity and format'};

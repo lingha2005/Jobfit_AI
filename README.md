@@ -10,3 +10,6 @@ Vercel environment variables:
 - CF_MODEL (optional, default @cf/openai/gpt-oss-20b)
 
 Run supabase.sql once in the Supabase SQL Editor.
+
+Also run supabase-resumes.sql once (saves each person's resume).
+- SUPABASE_SECRET_KEY (server only; lets the Delete my account button work)
