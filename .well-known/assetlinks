@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.jobfitainew.twa",
+        "sha256_cert_fingerprints": ["95:F8:9F:7A:FC:E3:32:E7:34:12:41:CA:C0:3F:D5:7C:6C:3B:2E:B4:13:36:70:25:16:7A:EC:3E:91:24:81:D1"]
+      }
+    }]
